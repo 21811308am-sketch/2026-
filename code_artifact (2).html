@@ -1,0 +1,1295 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>書斎の本棚 — 学習アーカイブ</title>
+  <style>
+    /* 書斎のウォールナット材・生成り紙・布張り装丁のカラー変数 */
+    :root {
+      --wall-top: #f4efe6;
+      --wall-bottom: #e6dccb;
+      --wood-light: #7c5638;
+      --wood-mid: #5b3b24;
+      --wood-dark: #3d2616;
+      --wood-deep: #28180d;
+      --paper-base: #f6efe2;
+      --paper-warm: #efe5d3;
+      --paper-shade: #e2d5bf;
+      --ink-main: #2b241d;
+      --ink-muted: #66584a;
+      --brass: #b08d57;
+      --font-serif: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", Georgia, "Times New Roman", serif;
+      --font-sans: "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 100vh;
+      min-height: 100dvh;
+      font-family: var(--font-serif);
+      color: var(--ink-main);
+      background-color: var(--wall-bottom);
+      background-image:
+        radial-gradient(ellipse at 50% 0%, rgba(255, 250, 240, 0.78) 0%, transparent 62%),
+        linear-gradient(180deg, var(--wall-top) 0%, var(--wall-bottom) 100%);
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* 閲覧中の背面スクロール固定 */
+    html.is-reader-open,
+    body.is-reader-open {
+      overflow: hidden;
+      overscroll-behavior: none;
+    }
+
+    /* 書斎全体レイアウト */
+    .study-room {
+      width: 100%;
+      max-width: 1080px;
+      min-height: 100vh;
+      min-height: 100dvh;
+      margin: 0 auto;
+      padding: clamp(24px, 4.5vh, 48px) clamp(16px, 4vw, 36px) clamp(24px, 4vh, 42px);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 26px;
+    }
+
+    /* 書斎ヘッダー */
+    .study-header {
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .study-eyebrow {
+      font-size: 0.78rem;
+      letter-spacing: 0.24em;
+      color: var(--ink-muted);
+    }
+
+    .study-title {
+      font-size: clamp(1.7rem, 3.8vw, 2.5rem);
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      color: var(--wood-deep);
+    }
+
+    .study-rule {
+      width: 88px;
+      height: 1px;
+      background: var(--brass);
+      margin: 2px 0;
+    }
+
+    .study-lead {
+      font-size: clamp(0.88rem, 1.45vw, 0.98rem);
+      line-height: 1.75;
+      color: var(--ink-muted);
+      max-width: 580px;
+    }
+
+    /* 木製本棚キャビネット */
+    .bookcase {
+      position: relative;
+      width: 100%;
+      padding: clamp(22px, 3.5vw, 36px) clamp(16px, 3vw, 34px) 0;
+      border-radius: 14px 14px 10px 10px;
+      background:
+        repeating-linear-gradient(
+          90deg,
+          rgba(255, 240, 220, 0.025) 0px,
+          rgba(255, 240, 220, 0.025) 2px,
+          transparent 2px,
+          transparent 14px
+        ),
+        linear-gradient(180deg, #321f12 0%, #462c1a 68%, #2e1c10 100%);
+      border: 1px solid #2b1a0e;
+      box-shadow:
+        0 24px 48px rgba(40, 24, 13, 0.24),
+        inset 0 10px 26px rgba(15, 8, 3, 0.52),
+        inset 12px 0 22px rgba(15, 8, 3, 0.35),
+        inset -12px 0 22px rgba(15, 8, 3, 0.35);
+    }
+
+    /* 4冊の装丁本が並ぶ棚段 */
+    .shelf-row {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      align-items: end;
+      gap: clamp(14px, 2.4vw, 28px);
+      padding: 12px clamp(6px, 1.6vw, 18px) 0;
+      perspective: 1300px;
+    }
+
+    @media (max-width: 820px) {
+      .shelf-row {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        row-gap: 30px;
+      }
+    }
+
+    @media (max-width: 460px) {
+      .shelf-row {
+        grid-template-columns: 1fr;
+        justify-items: center;
+      }
+      .book-item {
+        width: 100%;
+        max-width: 240px;
+      }
+    }
+
+    /* 各装丁本カード */
+    .book-item {
+      --cover-top: #354c43;
+      --cover-bottom: #22332c;
+      --spine-edge: #182520;
+      --foil: #d8c394;
+
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      width: 100%;
+      aspect-ratio: 3 / 4.15;
+      padding: 20px 18px 18px 26px;
+      border-radius: 3px 10px 10px 3px;
+      text-decoration: none;
+      color: #f6efe2;
+      background:
+        repeating-linear-gradient(
+          45deg,
+          rgba(255, 255, 255, 0.018) 0px,
+          rgba(255, 255, 255, 0.018) 1px,
+          transparent 1px,
+          transparent 4px
+        ),
+        linear-gradient(
+          90deg,
+          var(--spine-edge) 0%,
+          rgba(255, 255, 255, 0.14) 5.5%,
+          rgba(0, 0, 0, 0.34) 8%,
+          transparent 13%
+        ),
+        linear-gradient(160deg, var(--cover-top) 0%, var(--cover-bottom) 100%);
+      border: 1px solid rgba(20, 14, 10, 0.45);
+      box-shadow:
+        5px 4px 0 #efe5d3,
+        6px 5px 0 #cbbda6,
+        10px 14px 22px rgba(14, 8, 4, 0.48);
+      transform-origin: 18% 85%;
+      transform: translate3d(0, 0, 0) rotateY(0deg);
+      transition:
+        transform 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+      cursor: pointer;
+    }
+
+    .book-item::before {
+      content: "";
+      position: absolute;
+      inset: 11px 11px 11px 21px;
+      border: 1px solid rgba(216, 195, 148, 0.42);
+      border-radius: 2px 6px 6px 2px;
+      pointer-events: none;
+    }
+
+    .book-item:hover,
+    .book-item:focus-visible {
+      outline: none;
+      transform: translate3d(0, -14px, 34px) rotateY(-8deg) rotateX(2deg);
+      box-shadow:
+        7px 6px 0 #f6efe2,
+        8px 7px 0 #c7b89f,
+        18px 26px 34px rgba(12, 7, 3, 0.56);
+    }
+
+    .book-volume {
+      font-size: 0.72rem;
+      letter-spacing: 0.2em;
+      color: var(--foil);
+      opacity: 0.92;
+    }
+
+    .book-plate {
+      padding: 14px 10px;
+      border-radius: 3px;
+      background: var(--paper-base);
+      color: var(--ink-main);
+      border: 1px solid rgba(130, 102, 62, 0.45);
+      box-shadow:
+        inset 0 0 0 2px rgba(176, 141, 87, 0.28),
+        0 2px 6px rgba(0, 0, 0, 0.22);
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .book-plate-title {
+      font-size: clamp(0.96rem, 1.35vw, 1.12rem);
+      font-weight: 600;
+      line-height: 1.4;
+      letter-spacing: 0.06em;
+      color: #241c15;
+    }
+
+    .book-plate-sub {
+      font-family: var(--font-sans);
+      font-size: 0.68rem;
+      letter-spacing: 0.08em;
+      color: #6c5d4d;
+    }
+
+    .book-footer-mark {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.72rem;
+      letter-spacing: 0.12em;
+      color: var(--foil);
+      opacity: 0.9;
+    }
+
+    /* 木製棚板 */
+    .wood-plank {
+      position: relative;
+      height: 24px;
+      margin: 0 calc(clamp(16px, 3vw, 34px) * -1);
+      border-radius: 0 0 8px 8px;
+      background:
+        repeating-linear-gradient(
+          90deg,
+          rgba(255, 232, 200, 0.04) 0px,
+          rgba(255, 232, 200, 0.04) 3px,
+          transparent 3px,
+          transparent 22px
+        ),
+        linear-gradient(180deg, #8b6240 0%, #68452a 32%, #472d19 100%);
+      border-top: 1px solid rgba(235, 200, 156, 0.38);
+      box-shadow:
+        0 10px 20px rgba(28, 16, 8, 0.28),
+        inset 0 -3px 6px rgba(18, 10, 4, 0.45);
+    }
+
+    /* 書斎フッター */
+    .study-footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(91, 59, 36, 0.18);
+      font-size: 0.8rem;
+      color: var(--ink-muted);
+    }
+
+    /* -------------------------------------------
+       本が引き出されて3Dで開く閲覧ステージ（100vw x 100dvh）
+       ------------------------------------------- */
+    .reader-backdrop {
+      --active-top: #354c43;
+      --active-bottom: #22332c;
+      --active-spine: #182520;
+      --active-foil: #d8c394;
+
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      z-index: 50;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: clamp(16px, 4vw, 36px);
+      overflow: hidden;
+      background:
+        radial-gradient(ellipse at 50% 48%, rgba(30, 21, 14, 0.56) 0%, rgba(16, 11, 8, 0.74) 100%);
+      -webkit-backdrop-filter: blur(4px);
+      backdrop-filter: blur(4px);
+      opacity: 0;
+      transition: opacity 0.32s ease;
+    }
+
+    .reader-backdrop.is-visible {
+      display: flex;
+    }
+
+    .reader-backdrop.phase-pull,
+    .reader-backdrop.phase-open,
+    .reader-backdrop.phase-flip,
+    .reader-backdrop.phase-landed {
+      opacity: 1;
+    }
+
+    .reader-stage {
+      position: relative;
+      isolation: isolate;
+      width: 100%;
+      max-width: 780px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+      perspective: 1800px;
+    }
+
+    /* 見開き本の3Dコンテナ */
+    .codex-book {
+      --left-stack: 2px;
+      --right-stack: 14px;
+      position: relative;
+      width: min(90vw, 700px);
+      height: min(62dvh, 440px);
+      transform-style: preserve-3d;
+      transform: translate3d(-25%, 42px, -90px) scale(0.68);
+      opacity: 0;
+      transition:
+        transform 0.52s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.28s ease;
+    }
+
+    /* 右小口（めくる前の紙束の厚み） */
+    .codex-book::after {
+      content: "";
+      position: absolute;
+      top: 6px;
+      bottom: 6px;
+      left: calc(100% - 2px);
+      width: var(--right-stack);
+      border-radius: 0 3px 3px 0;
+      background-color: var(--paper-base);
+      background-image:
+        repeating-linear-gradient(
+          90deg,
+          var(--paper-base) 0px,
+          var(--paper-base) 1px,
+          #d7c8ae 1px,
+          #d7c8ae 2px
+        );
+      box-shadow: 4px 8px 16px rgba(14, 9, 5, 0.34);
+      opacity: 0;
+      z-index: 1;
+      transition: width 0.08s linear, opacity 0.25s ease;
+      pointer-events: none;
+    }
+
+    /* 左小口（めくり終わった紙束の厚み） */
+    .codex-book::before {
+      content: "";
+      position: absolute;
+      top: 6px;
+      bottom: 6px;
+      right: calc(100% - 2px);
+      width: var(--left-stack);
+      border-radius: 3px 0 0 3px;
+      background-color: var(--paper-base);
+      background-image:
+        repeating-linear-gradient(
+          90deg,
+          #d7c8ae 0px,
+          #d7c8ae 1px,
+          var(--paper-base) 1px,
+          var(--paper-base) 2px
+        );
+      box-shadow: -4px 8px 16px rgba(14, 9, 5, 0.3);
+      opacity: 0;
+      z-index: 1;
+      transition: width 0.08s linear, opacity 0.25s ease;
+      pointer-events: none;
+    }
+
+    .reader-backdrop.phase-open .codex-book::before,
+    .reader-backdrop.phase-open .codex-book::after,
+    .reader-backdrop.phase-flip .codex-book::before,
+    .reader-backdrop.phase-flip .codex-book::after,
+    .reader-backdrop.phase-landed .codex-book::before,
+    .reader-backdrop.phase-landed .codex-book::after {
+      opacity: 1;
+    }
+
+    .reader-backdrop.phase-pull .codex-book {
+      opacity: 1;
+      transform: translate3d(-25%, 0, 0) scale(0.92);
+    }
+
+    .reader-backdrop.phase-open .codex-book,
+    .reader-backdrop.phase-flip .codex-book,
+    .reader-backdrop.phase-landed .codex-book {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+
+    /* 中央ノド（綴じ目）を不透明な生成り紙面で支える土台 */
+    .codex-spread-shadow {
+      position: absolute;
+      inset: 0;
+      border-radius: 10px;
+      background: linear-gradient(
+        90deg,
+        transparent 0%,
+        transparent calc(50% - 14px),
+        var(--active-spine) calc(50% - 14px),
+        var(--paper-warm) calc(50% - 3px),
+        #d8c9b0 50%,
+        var(--paper-warm) calc(50% + 3px),
+        var(--active-spine) calc(50% + 14px),
+        transparent calc(50% + 14px),
+        transparent 100%
+      );
+      box-shadow: 0 26px 52px rgba(10, 6, 3, 0.52);
+      transform: translateZ(-2px);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* 右見開きページ（目的の扉ページ） */
+    .codex-right-base {
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 50%;
+      height: 100%;
+      padding: clamp(20px, 3.2vw, 34px);
+      border-radius: 0 10px 10px 0;
+      background-color: var(--paper-base);
+      background-image:
+        linear-gradient(90deg, #dfd2bc 0%, var(--paper-warm) 5%, var(--paper-base) 18%, #f8f2e6 100%);
+      border: 8px solid var(--active-bottom);
+      border-left: 0;
+      box-shadow:
+        inset 1px 0 0 #d5c5ab,
+        inset 10px 0 18px rgba(72, 54, 34, 0.08);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      color: var(--ink-main);
+      transform: translateZ(0px);
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      z-index: 2;
+    }
+
+    /* 左へ3D回転して開く前表紙 */
+    .codex-front-cover {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      width: 50%;
+      height: 100%;
+      transform-origin: 0% 50%;
+      transform-style: preserve-3d;
+      transform: rotateY(0deg) translateZ(1px);
+      transition: transform 0.62s cubic-bezier(0.28, 0.84, 0.32, 1);
+      z-index: 60;
+    }
+
+    .reader-backdrop.phase-open .codex-front-cover,
+    .reader-backdrop.phase-flip .codex-front-cover,
+    .reader-backdrop.phase-landed .codex-front-cover {
+      transform: rotateY(-180deg) translateZ(1px);
+      z-index: 2;
+    }
+
+    .cover-face,
+    .cover-inside {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+
+    /* 前表紙の表側 */
+    .cover-face {
+      padding: clamp(20px, 3vw, 30px) clamp(18px, 2.6vw, 26px) clamp(20px, 3vw, 30px) clamp(24px, 3.4vw, 34px);
+      border-radius: 0 10px 10px 0;
+      background-color: var(--active-bottom);
+      background-image:
+        repeating-linear-gradient(
+          45deg,
+          rgba(255, 255, 255, 0.018) 0px,
+          rgba(255, 255, 255, 0.018) 1px,
+          transparent 1px,
+          transparent 4px
+        ),
+        linear-gradient(
+          90deg,
+          var(--active-spine) 0%,
+          rgba(255, 255, 255, 0.14) 5.5%,
+          rgba(0, 0, 0, 0.32) 8%,
+          transparent 13%
+        ),
+        linear-gradient(160deg, var(--active-top) 0%, var(--active-bottom) 100%);
+      border: 1px solid rgba(20, 14, 10, 0.45);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      color: var(--paper-base);
+    }
+
+    .cover-face::before {
+      content: "";
+      position: absolute;
+      inset: 12px 12px 12px 22px;
+      border: 1px solid rgba(216, 195, 148, 0.42);
+      border-radius: 2px 6px 6px 2px;
+      pointer-events: none;
+    }
+
+    .cover-face-vol {
+      font-size: 0.72rem;
+      letter-spacing: 0.2em;
+      color: var(--active-foil);
+    }
+
+    .cover-face-plate {
+      padding: 14px 12px;
+      border-radius: 3px;
+      background: var(--paper-base);
+      color: var(--ink-main);
+      border: 1px solid rgba(130, 102, 62, 0.45);
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .cover-face-title {
+      font-size: clamp(1rem, 1.5vw, 1.2rem);
+      font-weight: 600;
+      color: #241c15;
+    }
+
+    .cover-face-sub {
+      font-family: var(--font-sans);
+      font-size: 0.7rem;
+      color: var(--ink-muted);
+    }
+
+    .cover-face-foot {
+      font-size: 0.72rem;
+      letter-spacing: 0.12em;
+      color: var(--active-foil);
+      text-align: right;
+    }
+
+    /* 前表紙の裏側（左見開きページ） */
+    .cover-inside {
+      transform: rotateY(180deg);
+      border-radius: 10px 0 0 10px;
+      padding: clamp(20px, 3.2vw, 34px);
+      background-color: var(--paper-base);
+      background-image:
+        linear-gradient(270deg, #dfd2bc 0%, var(--paper-warm) 5%, var(--paper-base) 18%, #f8f2e6 100%);
+      border: 8px solid var(--active-bottom);
+      border-right: 0;
+      box-shadow:
+        inset -1px 0 0 #d5c5ab,
+        inset -10px 0 18px rgba(72, 54, 34, 0.08);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      color: var(--ink-main);
+    }
+
+    /* 14枚の生成り紙が連続めくりされるレイヤー */
+    .codex-leaf-stack {
+      position: absolute;
+      top: 8px;
+      left: 50%;
+      width: calc(50% - 8px);
+      height: calc(100% - 16px);
+      transform-style: preserve-3d;
+      transform: translateZ(2px);
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    .codex-turning-leaf {
+      position: absolute;
+      inset: 0;
+      transform-origin: 0% 50%;
+      transform-style: preserve-3d;
+      transform: rotateY(0deg) skewY(0deg) translateZ(var(--leaf-z, 0px));
+      will-change: transform;
+    }
+
+    .codex-turning-leaf.is-flipping {
+      animation: leafRiffle var(--flip-dur, 420ms) cubic-bezier(0.32, 0.14, 0.24, 1) var(--flip-delay, 0ms) forwards;
+    }
+
+    @keyframes leafRiffle {
+      0% {
+        transform: rotateY(0deg) skewY(0deg) translateZ(var(--leaf-z, 0px));
+      }
+      26% {
+        transform: rotateY(-46deg) skewY(-3.2deg) translateZ(14px);
+      }
+      52% {
+        transform: rotateY(-96deg) skewY(2.6deg) translateZ(22px);
+      }
+      78% {
+        transform: rotateY(-146deg) skewY(1.4deg) translateZ(10px);
+      }
+      100% {
+        transform: rotateY(-179.6deg) skewY(0deg) translateZ(var(--leaf-land-z, 0px));
+      }
+    }
+
+    .leaf-front,
+    .leaf-back {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      padding: clamp(16px, 2.4vw, 24px) clamp(14px, 2.2vw, 22px);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      color: var(--ink-muted);
+      overflow: hidden;
+    }
+
+    .leaf-front {
+      background-color: var(--paper-base);
+      background-image:
+        repeating-linear-gradient(
+          180deg,
+          transparent 0px,
+          transparent 21px,
+          rgba(122, 104, 82, 0.14) 21px,
+          rgba(122, 104, 82, 0.14) 22px
+        ),
+        linear-gradient(90deg, var(--paper-shade) 0%, var(--paper-base) 12%, var(--paper-warm) 100%);
+      border-right: 1px solid #d1c2a9;
+      box-shadow: inset -6px 0 12px rgba(92, 72, 48, 0.08);
+    }
+
+    .leaf-back {
+      transform: rotateY(180deg);
+      background-color: var(--paper-base);
+      background-image:
+        repeating-linear-gradient(
+          180deg,
+          transparent 0px,
+          transparent 21px,
+          rgba(122, 104, 82, 0.14) 21px,
+          rgba(122, 104, 82, 0.14) 22px
+        ),
+        linear-gradient(270deg, var(--paper-shade) 0%, var(--paper-base) 12%, var(--paper-warm) 100%);
+      border-left: 1px solid #d1c2a9;
+      box-shadow: inset 6px 0 12px rgba(92, 72, 48, 0.08);
+    }
+
+    .leaf-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.64rem;
+      letter-spacing: 0.14em;
+      color: rgba(102, 88, 74, 0.78);
+      border-bottom: 1px solid rgba(120, 102, 82, 0.2);
+      padding-bottom: 5px;
+    }
+
+    .leaf-typeset {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      margin: auto 0;
+    }
+
+    .leaf-para {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .leaf-line {
+      display: block;
+      height: 4px;
+      border-radius: 2px;
+      background: rgba(74, 60, 46, 0.19);
+    }
+
+    .leaf-line.short { width: 66%; }
+    .leaf-line.mid { width: 84%; }
+    .leaf-line.head {
+      width: 48%;
+      height: 6px;
+      background: rgba(62, 48, 35, 0.3);
+      margin-bottom: 2px;
+    }
+
+    .leaf-folio {
+      font-size: 0.66rem;
+      letter-spacing: 0.14em;
+      color: rgba(102, 88, 74, 0.8);
+    }
+
+    .leaf-front .leaf-folio { text-align: right; }
+    .leaf-back .leaf-folio { text-align: left; }
+
+    /* 見開きページ内のタイポグラフィ */
+    .codex-title-badge {
+      display: inline-block;
+      margin-bottom: 6px;
+      padding: 2px 9px;
+      border: 1px solid rgba(176, 141, 87, 0.55);
+      border-radius: 2px;
+      font-size: 0.68rem;
+      letter-spacing: 0.16em;
+      color: var(--wood-mid);
+      background: rgba(242, 232, 212, 0.65);
+    }
+
+    .reader-backdrop.phase-landed .codex-right-base {
+      box-shadow:
+        inset 1px 0 0 #d5c5ab,
+        inset 0 0 0 1px rgba(176, 141, 87, 0.38);
+    }
+
+    .page-kicker {
+      font-family: var(--font-sans);
+      font-size: 0.72rem;
+      letter-spacing: 0.14em;
+      color: var(--ink-muted);
+    }
+
+    .page-heading {
+      margin-top: 4px;
+      font-size: clamp(1.18rem, 2.2vw, 1.5rem);
+      font-weight: 600;
+      line-height: 1.4;
+      color: var(--ink-main);
+    }
+
+    .page-excerpt {
+      font-size: clamp(0.84rem, 1.4vw, 0.94rem);
+      line-height: 1.85;
+      color: #463a2e;
+    }
+
+    .page-ruled-lines {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .page-ruled-lines span {
+      display: block;
+      height: 1px;
+      background: rgba(122, 104, 82, 0.28);
+    }
+
+    .page-folio {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.74rem;
+      letter-spacing: 0.1em;
+      color: var(--ink-muted);
+    }
+
+    .page-direct-link {
+      color: var(--wood-mid);
+      text-decoration: underline;
+      text-underline-offset: 4px;
+    }
+
+    .reader-controls {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      color: #f4ece0;
+      font-size: 0.84rem;
+    }
+
+    .reader-close-btn {
+      padding: 8px 18px;
+      border-radius: 6px;
+      border: 1px solid rgba(216, 195, 148, 0.55);
+      background: rgba(34, 24, 16, 0.72);
+      color: #f8f2e6;
+      font-family: var(--font-serif);
+      font-size: 0.82rem;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .reader-close-btn:hover,
+    .reader-close-btn:focus-visible {
+      outline: none;
+      background: rgba(58, 40, 26, 0.9);
+      border-color: rgba(216, 195, 148, 0.88);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .book-item,
+      .reader-backdrop,
+      .codex-book,
+      .codex-front-cover,
+      .codex-turning-leaf,
+      .codex-turning-leaf.is-flipping {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="study-room">
+    <!-- 書斎ヘッダー -->
+    <header class="study-header">
+      <p class="study-eyebrow">STUDY ARCHIVE SHELF</p>
+      <h1 class="study-title">書斎の本棚</h1>
+      <div class="study-rule" aria-hidden="true"></div>
+      <p class="study-lead">棚から学びたい一冊を選ぶと手前へ引き出され、表紙が開いてページをめくったのち各アーカイブへ進みます。</p>
+    </header>
+
+    <!-- 木製本棚 -->
+    <main class="bookcase" aria-label="学習アーカイブの本棚">
+      <div class="shelf-row">
+        <a
+          class="book-item"
+          href="https://21811308am-sketch.github.io/shikentaisaku/"
+          target="_blank"
+          rel="noopener noreferrer"
+          data-title="商品知識問題集"
+          data-volume="VOL. I"
+          data-sub="PRODUCT KNOWLEDGE"
+          data-cover-top="#354c43"
+          data-cover-bottom="#22332c"
+          data-spine-edge="#182520"
+          data-foil="#d8c394"
+        >
+          <span class="book-volume">VOL. I</span>
+          <div class="book-plate">
+            <span class="book-plate-title">商品知識問題集</span>
+            <span class="book-plate-sub">PRODUCT KNOWLEDGE</span>
+          </div>
+          <div class="book-footer-mark">
+            <span>ARCHIVE</span>
+            <span>01</span>
+          </div>
+        </a>
+
+        <a
+          class="book-item"
+          href="https://21811308am-sketch.github.io/gyomu/"
+          target="_blank"
+          rel="noopener noreferrer"
+          data-title="業務"
+          data-volume="VOL. II"
+          data-sub="OPERATIONS MANUAL"
+          data-cover-top="#5a332d"
+          data-cover-bottom="#3b201c"
+          data-spine-edge="#271411"
+          data-foil="#dec594"
+        >
+          <span class="book-volume">VOL. II</span>
+          <div class="book-plate">
+            <span class="book-plate-title">業務</span>
+            <span class="book-plate-sub">OPERATIONS MANUAL</span>
+          </div>
+          <div class="book-footer-mark">
+            <span>ARCHIVE</span>
+            <span>02</span>
+          </div>
+        </a>
+
+        <a
+          class="book-item"
+          href="https://21811308am-sketch.github.io/report2026/"
+          target="_blank"
+          rel="noopener noreferrer"
+          data-title="レポート2026"
+          data-volume="VOL. III"
+          data-sub="ANNUAL REPORT 2026"
+          data-cover-top="#2f4156"
+          data-cover-bottom="#1d2938"
+          data-spine-edge="#131c26"
+          data-foil="#d6c092"
+        >
+          <span class="book-volume">VOL. III</span>
+          <div class="book-plate">
+            <span class="book-plate-title">レポート2026</span>
+            <span class="book-plate-sub">ANNUAL REPORT 2026</span>
+          </div>
+          <div class="book-footer-mark">
+            <span>ARCHIVE</span>
+            <span>03</span>
+          </div>
+        </a>
+
+        <a
+          class="book-item"
+          href="https://21811308am-sketch.github.io/houmu3/"
+          target="_blank"
+          rel="noopener noreferrer"
+          data-title="法務3級"
+          data-volume="VOL. IV"
+          data-sub="LEGAL AFFAIRS GRADE 3"
+          data-cover-top="#4e3d5c"
+          data-cover-bottom="#32263d"
+          data-spine-edge="#211829"
+          data-foil="#dcc698"
+        >
+          <span class="book-volume">VOL. IV</span>
+          <div class="book-plate">
+            <span class="book-plate-title">法務3級</span>
+            <span class="book-plate-sub">LEGAL AFFAIRS GRADE 3</span>
+          </div>
+          <div class="book-footer-mark">
+            <span>ARCHIVE</span>
+            <span>04</span>
+          </div>
+        </a>
+      </div>
+      <div class="wood-plank" aria-hidden="true"></div>
+    </main>
+
+    <!-- 書斎フッター -->
+    <footer class="study-footer">
+      <span>各本をクリックするとページをめくり、新しいタブで開きます。</span>
+      <span>Escキーまたは「本棚へ戻る」で棚に戻れます。</span>
+    </footer>
+  </div>
+
+  <!-- 本が引き出され、表紙が3Dで開き、14枚の生成り紙が連続めくりされるオーバーレイ -->
+  <div class="reader-backdrop" id="reader-backdrop" role="dialog" aria-modal="true" aria-labelledby="reader-title">
+    <div class="reader-stage">
+      <div class="codex-book" id="codex-book">
+        <div class="codex-spread-shadow" aria-hidden="true"></div>
+
+        <!-- 右見開きページ（目的の扉ページ） -->
+        <div class="codex-right-base">
+          <div>
+            <span class="codex-title-badge">扉ページ · CHAPTER I</span>
+            <p class="page-kicker" id="reader-kicker">ARCHIVE ENTRY</p>
+            <h2 class="page-heading" id="reader-title">商品知識問題集</h2>
+          </div>
+          <p class="page-excerpt" id="reader-status">棚から本を取り出し、表紙を開いています…</p>
+          <div class="page-ruled-lines" aria-hidden="true">
+            <span></span>
+            <span></span>
+            <span></span>
+          </div>
+          <div class="page-folio">
+            <span>P. 31</span>
+            <a class="page-direct-link" id="reader-direct-link" href="#" target="_blank" rel="noopener noreferrer">直接開く</a>
+          </div>
+        </div>
+
+        <!-- ぱらぱらと連続めくりされる14枚の生成り紙 -->
+        <div class="codex-leaf-stack" id="codex-leaf-stack" aria-hidden="true"></div>
+
+        <!-- 左へ3D回転して開く前表紙（表：装丁 / 裏：左見開きページ） -->
+        <div class="codex-front-cover" id="codex-front-cover">
+          <div class="cover-face">
+            <span class="cover-face-vol" id="cover-face-vol">VOL. I</span>
+            <div class="cover-face-plate">
+              <span class="cover-face-title" id="cover-face-title">商品知識問題集</span>
+              <span class="cover-face-sub" id="cover-face-sub">PRODUCT KNOWLEDGE</span>
+            </div>
+            <span class="cover-face-foot">STUDY ARCHIVE</span>
+          </div>
+          <div class="cover-inside">
+            <div>
+              <p class="page-kicker" id="cover-inside-vol">VOL. I</p>
+              <p class="page-heading" id="cover-inside-title">商品知識問題集</p>
+            </div>
+            <div class="page-ruled-lines" aria-hidden="true">
+              <span></span>
+              <span></span>
+              <span></span>
+              <span></span>
+            </div>
+            <div class="page-folio">
+              <span>目録 · INDEX</span>
+              <span>P. 02</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="reader-controls">
+        <span id="reader-caption">書庫へ移動する準備をしています…</span>
+        <button type="button" class="reader-close-btn" id="reader-close-btn">本棚へ戻る</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const LEAF_COUNT = 14;
+      const STAGGER_MS = 58;
+      const LEAF_DURATION_MS = 410;
+      const MIN_STACK_PX = 2;
+      const MAX_STACK_PX = 16;
+
+      const backdrop = document.getElementById("reader-backdrop");
+      const codexBook = document.getElementById("codex-book");
+      const leafStack = document.getElementById("codex-leaf-stack");
+      const titleEl = document.getElementById("reader-title");
+      const kickerEl = document.getElementById("reader-kicker");
+      const statusEl = document.getElementById("reader-status");
+      const captionEl = document.getElementById("reader-caption");
+      const directLinkEl = document.getElementById("reader-direct-link");
+      const coverVolEl = document.getElementById("cover-face-vol");
+      const coverTitleEl = document.getElementById("cover-face-title");
+      const coverSubEl = document.getElementById("cover-face-sub");
+      const insideVolEl = document.getElementById("cover-inside-vol");
+      const insideTitleEl = document.getElementById("cover-inside-title");
+      const closeBtn = document.getElementById("reader-close-btn");
+      const bookLinks = document.querySelectorAll(".book-item");
+
+      if (!backdrop || !codexBook || !leafStack || !bookLinks.length) {
+        return;
+      }
+
+      const sequence = {
+        active: false,
+        timers: [],
+        lastTrigger: null
+      };
+
+      function clearTimers() {
+        sequence.timers.forEach(function (id) {
+          window.clearTimeout(id);
+        });
+        sequence.timers = [];
+      }
+
+      /* ページめくり進行に応じて左右小口（紙束）の厚みを連動させる */
+      function setPaperThickness(progress) {
+        const clamped = Math.max(0, Math.min(1, progress));
+        const leftWidth = (MIN_STACK_PX + (MAX_STACK_PX - MIN_STACK_PX) * clamped).toFixed(1) + "px";
+        const rightWidth = (MAX_STACK_PX - (MAX_STACK_PX - MIN_STACK_PX) * clamped).toFixed(1) + "px";
+        codexBook.style.setProperty("--left-stack", leftWidth);
+        codexBook.style.setProperty("--right-stack", rightWidth);
+      }
+
+      function resetPaperThickness() {
+        codexBook.style.setProperty("--left-stack", MIN_STACK_PX + "px");
+        codexBook.style.setProperty("--right-stack", MAX_STACK_PX + "px");
+      }
+
+      /* 14枚の生成り紙の葉を生成する */
+      function populateLeafStack(title, volume) {
+        const fragment = document.createDocumentFragment();
+        for (let i = 0; i < LEAF_COUNT; i += 1) {
+          const leaf = document.createElement("div");
+          leaf.className = "codex-turning-leaf";
+          const frontPage = i * 2 + 3;
+          const backPage = frontPage + 1;
+          const delayMs = i * STAGGER_MS;
+          const durationMs = LEAF_DURATION_MS + (i % 3) * 24;
+          const startZ = ((LEAF_COUNT - i) * 0.22).toFixed(2);
+          const landZ = ((i + 1) * 0.22).toFixed(2);
+
+          leaf.style.zIndex = String(LEAF_COUNT - i + 10);
+          leaf.style.setProperty("--flip-delay", delayMs + "ms");
+          leaf.style.setProperty("--flip-dur", durationMs + "ms");
+          leaf.style.setProperty("--leaf-z", startZ + "px");
+          leaf.style.setProperty("--leaf-land-z", landZ + "px");
+
+          leaf.innerHTML =
+            '<div class="leaf-front">' +
+              '<div class="leaf-header"><span>' + escapeHtml(volume) + '</span><span>' + escapeHtml(title) + '</span></div>' +
+              '<div class="leaf-typeset">' +
+                '<div class="leaf-para"><span class="leaf-line head"></span><span class="leaf-line"></span><span class="leaf-line mid"></span><span class="leaf-line short"></span></div>' +
+                '<div class="leaf-para"><span class="leaf-line"></span><span class="leaf-line mid"></span><span class="leaf-line"></span></div>' +
+              '</div>' +
+              '<div class="leaf-folio">P. ' + String(frontPage).padStart(2, "0") + '</div>' +
+            '</div>' +
+            '<div class="leaf-back">' +
+              '<div class="leaf-header"><span>' + escapeHtml(title) + '</span><span>' + escapeHtml(volume) + '</span></div>' +
+              '<div class="leaf-typeset">' +
+                '<div class="leaf-para"><span class="leaf-line mid"></span><span class="leaf-line"></span><span class="leaf-line short"></span></div>' +
+                '<div class="leaf-para"><span class="leaf-line head"></span><span class="leaf-line"></span><span class="leaf-line mid"></span></div>' +
+              '</div>' +
+              '<div class="leaf-folio">P. ' + String(backPage).padStart(2, "0") + '</div>' +
+            '</div>';
+
+          fragment.appendChild(leaf);
+        }
+        leafStack.innerHTML = "";
+        leafStack.appendChild(fragment);
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function closeReader(restoreFocus) {
+        clearTimers();
+        sequence.active = false;
+        document.documentElement.classList.remove("is-reader-open");
+        document.body.classList.remove("is-reader-open");
+        backdrop.classList.remove("phase-pull", "phase-open", "phase-flip", "phase-landed", "is-visible");
+        resetPaperThickness();
+        if (restoreFocus && sequence.lastTrigger && typeof sequence.lastTrigger.focus === "function") {
+          sequence.lastTrigger.focus();
+        }
+        sequence.lastTrigger = null;
+      }
+
+      function startBookSequence(link) {
+        const url = link.getAttribute("href");
+        if (!url) {
+          return;
+        }
+        const title = link.getAttribute("data-title") || link.textContent.trim() || "学習アーカイブ";
+        const volume = link.getAttribute("data-volume") || "VOL.";
+        const sub = link.getAttribute("data-sub") || "";
+        const coverTop = link.getAttribute("data-cover-top") || "#354c43";
+        const coverBottom = link.getAttribute("data-cover-bottom") || "#22332c";
+        const spineEdge = link.getAttribute("data-spine-edge") || "#182520";
+        const foil = link.getAttribute("data-foil") || "#d8c394";
+
+        clearTimers();
+        sequence.active = true;
+        sequence.lastTrigger = link;
+
+        backdrop.style.setProperty("--active-top", coverTop);
+        backdrop.style.setProperty("--active-bottom", coverBottom);
+        backdrop.style.setProperty("--active-spine", spineEdge);
+        backdrop.style.setProperty("--active-foil", foil);
+
+        titleEl.textContent = title;
+        kickerEl.textContent = sub || "ARCHIVE CHAPTER";
+        statusEl.textContent = "棚から本を取り出し、表紙を開いています…";
+        captionEl.textContent = "「" + title + "」を開いています…";
+        directLinkEl.setAttribute("href", url);
+
+        coverVolEl.textContent = volume;
+        coverTitleEl.textContent = title;
+        coverSubEl.textContent = sub;
+        insideVolEl.textContent = volume;
+        insideTitleEl.textContent = title;
+
+        resetPaperThickness();
+        populateLeafStack(title, volume);
+
+        document.documentElement.classList.add("is-reader-open");
+        document.body.classList.add("is-reader-open");
+        backdrop.classList.remove("phase-pull", "phase-open", "phase-flip", "phase-landed");
+        backdrop.classList.add("is-visible");
+        void backdrop.offsetWidth;
+
+        // 1. 棚から中央へ引き出す
+        backdrop.classList.add("phase-pull");
+
+        // 2. 表紙を3Dで開く
+        sequence.timers.push(window.setTimeout(function () {
+          if (!sequence.active) {
+            return;
+          }
+          backdrop.classList.add("phase-open");
+          statusEl.textContent = "生成り紙のページをめくっています…";
+        }, 280));
+
+        // 3. 14枚の生成り紙を時間差で連続めくり
+        const totalFlipMs = (LEAF_COUNT - 1) * STAGGER_MS + LEAF_DURATION_MS + 60;
+        sequence.timers.push(window.setTimeout(function () {
+          if (!sequence.active) {
+            return;
+          }
+          backdrop.classList.add("phase-flip");
+
+          const leaves = leafStack.querySelectorAll(".codex-turning-leaf");
+          leaves.forEach(function (leaf, idx) {
+            leaf.classList.add("is-flipping");
+            const swapDelay = idx * STAGGER_MS + Math.round(LEAF_DURATION_MS * 0.5);
+            sequence.timers.push(window.setTimeout(function () {
+              if (!sequence.active) {
+                return;
+              }
+              leaf.style.zIndex = String(idx + 30);
+            }, swapDelay));
+          });
+
+          const steps = 16;
+          for (let s = 1; s <= steps; s += 1) {
+            const ratio = s / steps;
+            sequence.timers.push(window.setTimeout(function () {
+              if (!sequence.active) {
+                return;
+              }
+              setPaperThickness(ratio);
+            }, Math.round(totalFlipMs * ratio)));
+          }
+        }, 620));
+
+        // 4. 目的の扉ページに着地し、新しいタブで対象URLを開く
+        const settleDelay = 620 + totalFlipMs + 140;
+        sequence.timers.push(window.setTimeout(function () {
+          if (!sequence.active) {
+            return;
+          }
+          setPaperThickness(1);
+          backdrop.classList.add("phase-landed");
+          statusEl.textContent = "「" + title + "」の扉ページに到達しました。新しいタブを開きます。";
+          captionEl.textContent = "新しいタブでページを開いています…";
+
+          try {
+            const opened = window.open(url, "_blank", "noopener,noreferrer");
+            if (!opened) {
+              directLinkEl.focus();
+            }
+          } catch (err) {
+            directLinkEl.focus();
+          }
+        }, settleDelay));
+      }
+
+      bookLinks.forEach(function (link) {
+        link.addEventListener("click", function (event) {
+          if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+            return;
+          }
+          event.preventDefault();
+          startBookSequence(link);
+        });
+      });
+
+      closeBtn.addEventListener("click", function () {
+        closeReader(true);
+      });
+
+      backdrop.addEventListener("click", function (event) {
+        if (event.target === backdrop) {
+          closeReader(true);
+        }
+      });
+
+      document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape" && sequence.active) {
+          closeReader(true);
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
